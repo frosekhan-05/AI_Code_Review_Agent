@@ -40,8 +40,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors().configurationSource(corsConfigurationSource()).and().csrf().disable()
+            .exceptionHandling()
+            .authenticationEntryPoint((request, response, authException) -> {
+                response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED, authException.getMessage());
+            })
+            .and()
             .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS).and()
             .authorizeHttpRequests()
+            .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
             .requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/forgot-password", "/api/health", "/error").permitAll()
             .requestMatchers("/uploads/**").permitAll()
             .requestMatchers("/api/admin/**").hasRole("ADMIN")

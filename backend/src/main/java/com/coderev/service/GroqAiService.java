@@ -4,22 +4,31 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.*;
 
 @Service
 public class GroqAiService {
 
-    @Value("${groq.api.key}")
+    private static final Logger logger = LoggerFactory.getLogger(GroqAiService.class);
+
+    @Value("${groq.api.key:}")
     private String apiKey;
 
     private final RestTemplate restTemplate = new RestTemplate();
 
     public String analyzeCode(String code, String language, String description) {
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.equals("your_groq_api_key_here")) {
-            throw new RuntimeException("GROQ_API_KEY is not configured in backend properties.");
+            logger.error("GROQ_API_KEY is missing or invalid. Please check your environment variables or application.properties.");
+            throw new RuntimeException("GROQ_API_KEY is not configured on the server. Please contact the administrator.");
         }
 
+        String maskedKey = apiKey.length() > 8 ? apiKey.substring(0, 4) + "****" + apiKey.substring(apiKey.length() - 4) : "****";
+        logger.info("Loaded Groq API Key: {}", maskedKey);
+
         String url = "https://api.groq.com/openai/v1/chat/completions";
+        logger.info("Groq API Request URL: {}", url);
 
         String prompt = "You are an expert senior software engineer and code reviewer. Perform a comprehensive, thorough code review of the following " + language + " code.\n\n" +
                 (description != null && !description.trim().isEmpty() ? "Project Context: " + description + "\n" : "") +
@@ -120,9 +129,13 @@ public class GroqAiService {
         responseFormat.put("type", "json_object");
 
         Map<String, Object> payload = new HashMap<>();
-        payload.put("model", "llama-3.3-70b-versatile"); // High quality Groq model
+        String modelName = "llama-3.3-70b-versatile";
+        payload.put("model", modelName); // High quality Groq model
         payload.put("messages", Collections.singletonList(message));
         payload.put("response_format", responseFormat);
+
+        logger.info("Configured Groq Model: {}", modelName);
+        logger.debug("Groq Request Body: {}", payload); // Use debug to prevent cluttering logs with large code blocks
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -135,9 +148,12 @@ public class GroqAiService {
 
         for (int i = 0; i < maxRetries; i++) {
             try {
-                System.out.println("--- Sending request to Groq API ---");
-                System.out.println("Model: llama-3.3-70b-versatile");
+                logger.info("--- Sending request to Groq API (Attempt {}) ---", i + 1);
                 ResponseEntity<Map> response = restTemplate.exchange(url, HttpMethod.POST, entity, Map.class);
+                
+                logger.info("Groq Response Status: {}", response.getStatusCode());
+                logger.debug("Groq Response Body: {}", response.getBody());
+
                 if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                     List choices = (List) response.getBody().get("choices");
                     if (choices != null && !choices.isEmpty()) {
@@ -146,8 +162,6 @@ public class GroqAiService {
                         if (messageResponse != null) {
                             String content = (String) messageResponse.get("content");
                             if (content != null) {
-                                System.out.println("--- Raw AI Response received ---");
-                                System.out.println(content);
                                 return cleanJsonResponse(content);
                             }
                         }
@@ -155,29 +169,31 @@ public class GroqAiService {
                 }
                 throw new RuntimeException("Empty or malformed response from Groq API.");
             } catch (org.springframework.web.client.HttpClientErrorException e) {
-                System.err.println("HTTP Client Error Body: " + e.getResponseBodyAsString());
+                logger.error("Groq HTTP Client Error Body: {}", e.getResponseBodyAsString());
                 if (e.getStatusCode() == HttpStatus.TOO_MANY_REQUESTS) {
-                    System.err.println("[Attempt " + (i + 1) + "] Groq API Quota/Rate limit hit: " + e.getMessage());
+                    logger.error("[Attempt {}] Groq API Quota/Rate limit hit: {}", i + 1, e.getMessage());
                     if (i == maxRetries - 1) throw new RuntimeException("AI quota exceeded. Please try again later.");
+                } else if (e.getStatusCode() == HttpStatus.UNAUTHORIZED) {
+                    logger.error("Groq API Key is invalid or unauthorized.");
+                    throw new RuntimeException("Groq API authentication failed. Check API key validity.");
                 } else {
-                    System.err.println("Groq API Client Error: " + e.getMessage());
-                    throw new RuntimeException("AI service client error: " + e.getMessage() + "\nDetails: " + e.getResponseBodyAsString());
+                    logger.error("Groq API Client Error: {}", e.getMessage(), e);
+                    throw new RuntimeException("AI service client error: " + e.getResponseBodyAsString());
                 }
             } catch (org.springframework.web.client.HttpServerErrorException e) {
-                System.err.println("HTTP Server Error Body: " + e.getResponseBodyAsString());
-                System.err.println("[Attempt " + (i + 1) + "] Groq API Server overload: " + e.getMessage());
+                logger.error("Groq HTTP Server Error Body: {}", e.getResponseBodyAsString());
+                logger.error("[Attempt {}] Groq API Server overload: {}", i + 1, e.getMessage());
                 if (i == maxRetries - 1) throw new RuntimeException("AI service is currently unavailable.");
             } catch (org.springframework.web.client.ResourceAccessException e) {
-                System.err.println("[Attempt " + (i + 1) + "] Groq API Network timeout: " + e.getMessage());
+                logger.error("[Attempt {}] Groq API Network timeout: {}", i + 1, e.getMessage());
                 if (i == maxRetries - 1) throw new RuntimeException("Network timeout connecting to AI service.");
             } catch (Exception e) {
-                System.err.println("Unexpected Groq API Error: " + e.getMessage());
-                e.printStackTrace();
-                throw new RuntimeException("AI service request failed: " + e.getMessage());
+                logger.error("Unexpected Groq API Error: {}", e.getMessage(), e);
+                if (i == maxRetries - 1) throw new RuntimeException("AI service request failed: " + e.getMessage());
             }
 
             try {
-                System.out.println("Retrying Groq API in " + delayMs + "ms...");
+                logger.info("Retrying Groq API in {} ms...", delayMs);
                 Thread.sleep(delayMs);
                 delayMs *= 2;
             } catch (InterruptedException ie) {

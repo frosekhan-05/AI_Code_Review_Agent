@@ -116,6 +116,9 @@ public class AuthController {
 
             return ResponseEntity.ok(new AuthResponse(
                     "Welcome back, " + user.getName() + "!", jwt, user));
+        } catch (org.springframework.security.authentication.BadCredentialsException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "Invalid email or password."));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)

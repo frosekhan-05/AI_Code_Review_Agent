@@ -46,6 +46,7 @@ const ReviewPage = () => {
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     if (!sourceCode.trim()) return toast.error('Please input or upload source code');
 
     setSubmitting(true);
@@ -59,7 +60,9 @@ const ReviewPage = () => {
       toast.success('Code review completed successfully!');
       navigate(`/review/${res.data.review.id}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Review failed. Check Gemini API key config.');
+      toast.error(err.response?.data?.message || 'Review failed. Check Groq API key config.', {
+        id: 'review-error-toast'
+      });
     } finally {
       setSubmitting(false);
     }
