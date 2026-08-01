@@ -1,0 +1,88 @@
+/* Admin Specific Overrides */
+.admin-layout {
+  background: #020617; /* Slate 950 */
+  color: #f8fafc;
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+}
+
+.admin-layout .card {
+  background: rgba(30, 41, 59, 0.4);
+  border-color: #1e293b;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.admin-layout .card-header {
+  border-bottom: 1px solid #1e293b;
+  padding: 16px 20px;
+}
+
+.admin-layout table th {
+  background: rgba(15, 23, 42, 0.8);
+  border-bottom: 1px solid #1e293b;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.admin-layout table td {
+  border-bottom: 1px solid #1e293b;
+  color: #cbd5e1;
+}
+
+.admin-layout tbody tr:hover td {
+  background: rgba(30, 41, 59, 0.3);
+}
+
+.admin-layout .btn-secondary {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+.admin-layout .btn-secondary:hover {
+  background: #334155;
+}
+
+.admin-layout .form-input {
+  background: rgba(15, 23, 42, 0.5);
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+.admin-layout .form-input:focus {
+  border-color: #6366f1;
+  background: rgba(15, 23, 42, 0.8);
+}
+
+/* Custom stats card adjustments for Admin */
+.admin-stat-card {
+  padding: 24px;
+  background: linear-gradient(145deg, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.6) 100%);
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-stat-card .admin-stat-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1;
+}
+
+.admin-stat-card .admin-stat-label {
+  font-size: 13px;
+  color: #94a3b8;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.admin-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.admin-nav-item.active {
+  background: rgba(99, 102, 241, 0.15);
+  color: #818cf8;
+}
